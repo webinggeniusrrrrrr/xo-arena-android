@@ -108,6 +108,25 @@ private fun winner(board: List<String>): String? {
         if (mark.isNotEmpty() && line.all { board[it] == mark }) mark else null
     }
 }
+private fun minimax(board: List<String>, maximizing: Boolean): Int {
+    val result = winner(board)
+    if (result == "O") return 10
+    if (result == "X") return -10
+    if (board.all { it.isNotEmpty() }) return 0
+    val scores = board.indices.filter { board[it].isEmpty() }.map { index ->
+        val next = board.toMutableList()
+        next[index] = if (maximizing) "O" else "X"
+        minimax(next, !maximizing) + if (maximizing) -1 else 1
+    }
+    return if (maximizing) scores.maxOrNull() ?: 0 else scores.minOrNull() ?: 0
+}
+private fun bestHardMove(board: List<String>): Int =
+    board.indices.filter { board[it].isEmpty() }.maxByOrNull { index ->
+        val next = board.toMutableList()
+        next[index] = "O"
+        minimax(next, false)
+    } ?: -1
+
 private fun hintMove(board: List<String>): Int {
     val open = board.indices.filter { board[it].isEmpty() }
     fun win(mark: String) = open.firstOrNull { i ->
@@ -124,6 +143,7 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
     var board by remember { mutableStateOf(List(9) { "" }) }
     var finishedResult by remember { mutableStateOf<String?>(null) }
     var turn by remember { mutableStateOf("X") }
+    var finishedResult by remember { mutableStateOf<String?>(null) }
     var mode by remember { mutableStateOf("AI") }
     var difficulty by remember { mutableStateOf("Medium") }
     var page by remember { mutableStateOf("Home") }
@@ -173,7 +193,8 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
             award("daily_challenge")
         }
         save()
-        status=when(result){"X"->"X takes the round!";"O"->"O takes the round!";else->"It's a draw!"}
+        status=when(result){"X"->if(mode=="AI")"You win!" else "Player X wins!";"O"->if(mode=="AI")"Computer wins!" else "Player O wins!";else->"It's a draw!"}
+        finishedResult=result
         if(sound) onSound(if(result=="D") ToneGenerator.TONE_PROP_NACK else ToneGenerator.TONE_PROP_ACK)
         if(games%3==0) onInterstitial()
     }
@@ -183,15 +204,15 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
         fun win(mark:String)=open.firstOrNull{i->val t=current.toMutableList();t[i]=mark;winner(t)==mark}
         val pick=when(difficulty) {
             "Easy"->open.random()
-            "Hard"->win("O")?:win("X")?:if(4 in open)4 else open.random()
-            else->win("O")?:win("X")?:if(4 in open)4 else open.random()
+            "Hard"->bestHardMove(current)
+            else->win("O")?:win("X")?:if(4 in open)4 else (listOf(0,2,6,8).filter{it in open}.randomOrNull()?:open.random())
         }
         val next=current.toMutableList(); next[pick]="O"; board=next
         if(sound) onSound(ToneGenerator.TONE_PROP_BEEP)
         when { winner(board)!=null->finish("O"); board.all{it.isNotEmpty()}->finish("D"); else->{turn="X";status="Your move"} }
     }
     fun play(index:Int) {
-        if(index !in 0..8 || board[index].isNotEmpty() || winner(board)!=null || board.all{it.isNotEmpty()}) return
+        if(index !in 0..8 || finishedResult!=null || board[index].isNotEmpty() || winner(board)!=null || board.all{it.isNotEmpty()}) return
         hintIndex=-1; hintUnlocked=false
         val next=board.toMutableList(); next[index]=turn; board=next
         if(sound) onSound(ToneGenerator.TONE_PROP_BEEP)
@@ -202,6 +223,12 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
         }
     }
 
+    LaunchedEffect(finishedResult) {
+        if (finishedResult != null) {
+            kotlinx.coroutines.delay(2600)
+            resetRound()
+        }
+    }
     val nav=listOf("Home" to Icons.Default.Home,"Play" to Icons.Default.SportsEsports,"Stats" to Icons.Default.QueryStats,"Awards" to Icons.Default.EmojiEvents,"History" to Icons.Default.History)
     Scaffold(
         modifier=Modifier.fillMaxSize(),
@@ -238,6 +265,24 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
                 else->HistoryScreen(fg,muted,card,history)
             }
         }
+    }
+    if (finishedResult != null) {
+        val result = finishedResult!!
+        val headline = when (result) {
+            "X" -> if (mode == "AI") "YOU WIN!" else "PLAYER X WINS!"
+            "O" -> if (mode == "AI") "COMPUTER WINS!" else "PLAYER O WINS!"
+            else -> "IT'S A DRAW!"
+        }
+        AlertDialog(
+            onDismissRequest = { resetRound() },
+            icon = { Icon(Icons.Default.EmojiEvents, null, tint = Amber, modifier = Modifier.size(42.dp)) },
+            title = { Text(headline, fontWeight = FontWeight.Black, textAlign = TextAlign.Center) },
+            text = { Text(if (result == "D") "Great match! A new round is starting." else "Congratulations! Get ready for the next round.", textAlign = TextAlign.Center) },
+            confirmButton = { TextButton(onClick = { resetRound() }) { Text("Play next round", color = Neon) } },
+            containerColor = card,
+            titleContentColor = fg,
+            textContentColor = muted
+        )
     }
     if(confirmReset) AlertDialog(
         onDismissRequest={confirmReset=false},
