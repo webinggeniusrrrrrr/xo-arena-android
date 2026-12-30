@@ -338,6 +338,13 @@ private fun QuickCard(title:String,subtitle:String,icon:androidx.compose.ui.grap
 @Composable
 private fun GameScreen(fg:Color,muted:Color,panel:Color,raised:Color,board:List<String>,turn:String,status:String,mode:String,difficulty:String,hint:Int,hintUnlocked:Boolean,bannerId:String,
     onMode:(String)->Unit,onDifficulty:(String)->Unit,onPlay:(Int)->Unit,onNew:()->Unit,onHint:()->Unit){
+    var bannerView by remember { mutableStateOf<AdView?>(null) }
+    DisposableEffect(Unit) {
+        onDispose {
+            bannerView?.destroy()
+            bannerView = null
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=15.dp,vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
             Column{Text("MATCH ROOM",color=Neon,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp);Text("Play your best move.",color=fg,fontSize=20.sp,fontWeight=FontWeight.Black)}
@@ -376,7 +383,7 @@ private fun GameScreen(fg:Color,muted:Color,panel:Color,raised:Color,board:List<
                 OutlinedButton(onClick=onHint,modifier=Modifier.fillMaxWidth().height(44.dp),shape=RoundedCornerShape(13.dp),border=BorderStroke(1.dp,Amber.copy(alpha=.7f)),colors=ButtonDefaults.outlinedButtonColors(contentColor=Amber)){Icon(Icons.Default.Lightbulb,null);Spacer(Modifier.width(6.dp));Text(if(hintUnlocked)"Show hint" else "Watch reward ad for a hint",fontWeight=FontWeight.Bold,fontSize=12.sp)}
             }
         }
-        AndroidView(factory={ctx->AdView(ctx).apply{setAdSize(AdSize.BANNER);adUnitId=bannerId;loadAd(AdRequest.Builder().build())}},modifier=Modifier.fillMaxWidth().height(52.dp))
+        AndroidView(factory={ctx->AdView(ctx).apply{setAdSize(AdSize.BANNER);adUnitId=bannerId;loadAd(AdRequest.Builder().build());bannerView=this}},modifier=Modifier.fillMaxWidth().height(52.dp))
         Text("Google test ads are enabled for development.",color=muted,fontSize=9.sp)
     }
 }
