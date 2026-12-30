@@ -45,12 +45,9 @@ jobs:
           )
           p.write_text(s)
           PY
-      - name: Inspect project source for redesign
+      - name: Inspect remaining UI and reward logic
         run: |
-          echo "=== MAIN ACTIVITY SOURCE ==="
-          sed -n '1,360p' XOArena/app/src/main/java/com/erocore/xoarena/MainActivity.kt
-          echo "=== MANIFEST ==="
-          cat XOArena/app/src/main/AndroidManifest.xml
+          sed -n '300,520p' XOArena/app/src/main/java/com/erocore/xoarena/MainActivity.kt
       - name: Build debug APK
         run: gradle -p XOArena assembleDebug
       - name: Upload APK
