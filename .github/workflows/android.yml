@@ -29,6 +29,8 @@ jobs:
           gradle-version: "8.9"
       - name: Extract original Android project
         run: unzip -o XO-Arena-Android-Project.zip
+      - name: Install icon generation dependency
+        run: python3 -m pip install --user pillow
       - name: Apply XO Arena source, launcher artwork and manifest
         run: |
           cp source/MainActivity.kt XOArena/app/src/main/java/com/erocore/xoarena/MainActivity.kt
