@@ -45,6 +45,12 @@ jobs:
           )
           p.write_text(s)
           PY
+      - name: Inspect project source for redesign
+        run: |
+          echo "=== MAIN ACTIVITY SOURCE ==="
+          sed -n '1,360p' XOArena/app/src/main/java/com/erocore/xoarena/MainActivity.kt
+          echo "=== MANIFEST ==="
+          cat XOArena/app/src/main/AndroidManifest.xml
       - name: Build debug APK
         run: gradle -p XOArena assembleDebug
       - name: Upload APK
