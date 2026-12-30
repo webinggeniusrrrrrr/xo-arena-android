@@ -41,11 +41,11 @@ import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import java.time.LocalDate
 
-private val Night = Color(0xFF0B1220)
-private val Panel = Color(0xFF172338)
-private val Raised = Color(0xFF20324B)
-private val Neon = Color(0xFF50E3B1)
-private val Amber = Color(0xFFFFC96B)
+private val Night = Color(0xFF090B19)
+private val Panel = Color(0xFF15172D)
+private val Raised = Color(0xFF242744)
+private val Neon = Color(0xFF55E8FF)
+private val Amber = Color(0xFFFFB84D)
 private val Muted = Color(0xFF9DAEC4)
 private val Paper = Color(0xFFF2F6FC)
 private val Ink = Color(0xFF172338)
@@ -309,16 +309,16 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
 private fun HomeScreen(fg:Color,muted:Color,panel:Color,x:Int,o:Int,games:Int,challenge:Boolean,onPlay:()->Unit,onMode:(String)->Unit){
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),verticalArrangement=Arrangement.spacedBy(17.dp)){
         Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
-            Text("WELCOME TO THE ARENA",color=Neon,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-            Text("Your next move\nchanges everything.",color=fg,fontSize=30.sp,lineHeight=35.sp,fontWeight=FontWeight.Black)
+            Text("THE ULTIMATE XO BATTLE",color=Neon,fontSize=10.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=2.2.sp)
+            Text("MAKE YOUR\nNEXT MOVE COUNT.",color=fg,fontSize=31.sp,lineHeight=35.sp,fontWeight=FontWeight.Black,letterSpacing=(-.7).sp)
             Text("Challenge the AI or face off with a friend.",color=muted,fontSize=13.sp)
         }
-        Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(26.dp),colors=CardDefaults.cardColors(containerColor=panel),elevation=CardDefaults.cardElevation(10.dp)){
-            Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF1D4560),Color(0xFF18243A),Color(0xFF4A3B25)))).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(26.dp),colors=CardDefaults.cardColors(containerColor=panel),border=BorderStroke(1.dp,Neon.copy(alpha=.22f)),elevation=CardDefaults.cardElevation(12.dp)){
+            Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF39256B),Color(0xFF17294A),Color(0xFF642D59)))).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically){Text("X",color=Neon,fontSize=52.sp,fontWeight=FontWeight.Black);Text("  VS  ",color=Color.White);Text("O",color=Amber,fontSize=52.sp,fontWeight=FontWeight.Black)}
-                Text("READY FOR A MATCH?",color=Color.White,fontWeight=FontWeight.Black,fontSize=17.sp)
-                Text("Quick rounds. Smart moves. Big wins.",color=Color.White.copy(alpha=.75f),fontSize=12.sp)
-                Button(onClick=onPlay,modifier=Modifier.fillMaxWidth().height(52.dp),shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=Neon,contentColor=Night),elevation=ButtonDefaults.buttonElevation(7.dp)){Text("PLAY NOW",fontWeight=FontWeight.Black,letterSpacing=1.sp)}
+                Text("ENTER THE ARENA",color=Color.White,fontWeight=FontWeight.Black,fontSize=19.sp,letterSpacing=1.sp)
+                Text("OUTSMART THE AI. OWN THE BOARD.",color=Color.White.copy(alpha=.82f),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+                Button(onClick=onPlay,modifier=Modifier.fillMaxWidth().height(52.dp),shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=Neon,contentColor=Night),elevation=ButtonDefaults.buttonElevation(7.dp)){Text("START PLAYING  →",fontWeight=FontWeight.Black,letterSpacing=1.2.sp)}
             }
         }
         Text("QUICK START",color=muted,fontWeight=FontWeight.Bold,fontSize=10.sp,letterSpacing=1.5.sp)
@@ -341,7 +341,7 @@ private fun HomeScreen(fg:Color,muted:Color,panel:Color,x:Int,o:Int,games:Int,ch
 }
 @Composable
 private fun QuickCard(title:String,subtitle:String,icon:androidx.compose.ui.graphics.vector.ImageVector,tint:Color,panel:Color,modifier:Modifier,onClick:()->Unit){
-    Card(modifier.height(130.dp).clickable(onClick=onClick),colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(18.dp),elevation=CardDefaults.cardElevation(7.dp)){
+    Card(modifier.height(130.dp).clickable(onClick=onClick),colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(18.dp),border=BorderStroke(1.dp,tint.copy(alpha=.25f)),elevation=CardDefaults.cardElevation(8.dp)){
         Column(Modifier.fillMaxSize().padding(13.dp),verticalArrangement=Arrangement.SpaceBetween){Icon(icon,null,modifier=Modifier.size(26.dp),tint=tint);Column{Text(title,color=Color.White,fontWeight=FontWeight.Black,fontSize=11.sp);Text(subtitle,color=Muted,fontSize=9.sp)}}
     }
 }
@@ -372,7 +372,7 @@ private fun GameScreen(fg:Color,muted:Color,panel:Color,raised:Color,board:List<
                 }
             }
         }
-        Card(Modifier.fillMaxWidth().animateContentSize(),colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(24.dp),elevation=CardDefaults.cardElevation(11.dp)){
+        Card(Modifier.fillMaxWidth().animateContentSize(),colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(24.dp),border=BorderStroke(1.dp,Neon.copy(alpha=.2f)),elevation=CardDefaults.cardElevation(13.dp)){
             Column(Modifier.fillMaxWidth().padding(13.dp),horizontalAlignment=Alignment.CenterHorizontally){
                 Text(status,color=fg,fontWeight=FontWeight.Black,fontSize=16.sp,textAlign=TextAlign.Center)
                 Text(if(winner(board)!=null||board.all{it.isNotEmpty()})"ROUND COMPLETE" else "CURRENT TURN • $turn",color=muted,fontSize=9.sp,letterSpacing=1.sp)
@@ -478,7 +478,7 @@ private fun AnimatedLaunchScreen() {
     )
     Box(
         modifier = Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF101D31), Night, Color(0xFF080E19)))
+            Brush.verticalGradient(listOf(Color(0xFF21123F),Color(0xFF0C1024),Color(0xFF080A16)))
         ),
         contentAlignment = Alignment.Center
     ) {
