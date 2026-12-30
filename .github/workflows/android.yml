@@ -29,63 +29,91 @@ jobs:
           gradle-version: "8.9"
       - name: Extract original Android project
         run: unzip -o XO-Arena-Android-Project.zip
-      - name: Apply native XO Arena redesign
+      - name: Apply XO Arena source, launcher artwork and manifest
         run: |
           cp source/MainActivity.kt XOArena/app/src/main/java/com/erocore/xoarena/MainActivity.kt
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("XOArena/app/build.gradle.kts")
-          s = p.read_text()
-          s = s.replace(
-              "    buildFeatures { compose = true }",
-              """    compileOptions {
+          import xml.etree.ElementTree as ET
+          from PIL import Image, ImageDraw
+
+          app = Path("XOArena/app")
+          gradle = app / "build.gradle.kts"
+          s = gradle.read_text()
+          if "kotlinOptions { jvmTarget = \"17\" }" not in s:
+              s = s.replace(
+                  "    buildFeatures { compose = true }",
+                  """    compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
                   targetCompatibility = JavaVersion.VERSION_17
               }
               kotlinOptions { jvmTarget = "17" }
               buildFeatures { compose = true }"""
-          )
-          p.write_text(s)
+              )
+          gradle.write_text(s)
 
-          # Replace only the launcher artwork; keep the rest of the app untouched.
-          import re
-          res = Path("XOArena/app/src/main/res")
-          (res / "mipmap-anydpi").mkdir(parents=True, exist_ok=True)
+          res = app / "src/main/res"
+          android_ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android_ns)
+
+          # Produce real PNG launcher assets for every legacy density.
+          density = {"mipmap-mdpi":108, "mipmap-hdpi":162, "mipmap-xhdpi":216,
+                     "mipmap-xxhdpi":324, "mipmap-xxxhdpi":432}
+          for folder, size in density.items():
+              out = res / folder
+              out.mkdir(parents=True, exist_ok=True)
+              im = Image.new("RGBA", (size,size), "#0B1220")
+              d = ImageDraw.Draw(im)
+              m = int(size*.075)
+              d.ellipse((m,m,size-m,size-m), fill="#172338", outline="#29445F", width=max(2,size//54))
+              # Bold X and O mark, deliberately centered within launcher safe area.
+              sw = max(5,size//15)
+              d.line((size*.29,size*.31,size*.49,size*.69), fill="#50E3B1", width=sw)
+              d.line((size*.49,size*.31,size*.29,size*.69), fill="#50E3B1", width=sw)
+              d.ellipse((size*.53,size*.31,size*.78,size*.69), outline="#FFC96B", width=sw)
+              im.save(out / "ic_launcher.png")
+              im.save(out / "ic_launcher_round.png")
+
           (res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
-          (res / "color").mkdir(parents=True, exist_ok=True)
-          legacy = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#0B1220" android:pathData="M0,0h108v108h-108z"/>
-              <path android:fillColor="#172338" android:strokeColor="#29445F" android:strokeWidth="2" android:pathData="M54,8 C79.4,8 100,28.6 100,54 C100,79.4 79.4,100 54,100 C28.6,100 8,79.4 8,54 C8,28.6 28.6,8 54,8 Z"/>
-              <path android:fillColor="#00000000" android:strokeColor="#50E3B1" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M27,34 L49,72 M49,34 L27,72"/>
-              <path android:fillColor="#00000000" android:strokeColor="#FFC96B" android:strokeWidth="7" android:pathData="M80,53 C80,65 73,73 63,73 C53,73 47,65 47,53 C47,41 53,34 63,34 C73,34 80,41 80,53 Z"/>
-          </vector>"""
-          foreground = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#00000000" android:strokeColor="#50E3B1" android:strokeWidth="3" android:pathData="M54,12 C77.2,12 96,30.8 96,54 C96,77.2 77.2,96 54,96 C30.8,96 12,77.2 12,54 C12,30.8 30.8,12 54,12 Z"/>
-              <path android:fillColor="#00000000" android:strokeColor="#50E3B1" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M27,34 L49,72 M49,34 L27,72"/>
-              <path android:fillColor="#00000000" android:strokeColor="#FFC96B" android:strokeWidth="7" android:pathData="M80,53 C80,65 73,73 63,73 C53,73 47,65 47,53 C47,41 53,34 63,34 C73,34 80,41 80,53 Z"/>
-          </vector>"""
-          (res / "mipmap-anydpi" / "ic_launcher.xml").write_text(legacy)
-          (res / "mipmap-anydpi" / "ic_launcher_round.xml").write_text(legacy)
           (res / "drawable").mkdir(parents=True, exist_ok=True)
-          (res / "drawable" / "ic_xo_launcher_foreground.xml").write_text(foreground)
-          (res / "color" / "xo_launcher_background.xml").write_text(
+          (res / "values").mkdir(parents=True, exist_ok=True)
+          foreground = """<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#00000000" android:strokeColor="#50E3B1" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M27,34 L49,72 M49,34 L27,72"/>
+            <path android:fillColor="#00000000" android:strokeColor="#FFC96B" android:strokeWidth="7" android:pathData="M80,53 C80,65 73,73 63,73 C53,73 47,65 47,53 C47,41 53,34 63,34 C73,34 80,41 80,53 Z"/>
+          </vector>"""
+          (res / "drawable/ic_xo_launcher_foreground.xml").write_text(foreground)
+          (res / "values/xo_launcher.xml").write_text(
               '<resources><color name="xo_launcher_background">#0B1220</color></resources>'
           )
           adaptive = """<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/xo_launcher_background"/>
-              <foreground android:drawable="@drawable/ic_xo_launcher_foreground"/>
+            <background android:drawable="@color/xo_launcher_background"/>
+            <foreground android:drawable="@drawable/ic_xo_launcher_foreground"/>
           </adaptive-icon>"""
-          (res / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(adaptive)
-          (res / "mipmap-anydpi-v26" / "ic_launcher_round.xml").write_text(adaptive)
-          manifest = Path("XOArena/app/src/main/AndroidManifest.xml")
-          if manifest.exists():
-              m = manifest.read_text()
-              m = re.sub(r'android:icon="[^"]+"', 'android:icon="@mipmap/ic_launcher"', m)
-              m = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@mipmap/ic_launcher_round"', m)
-              manifest.write_text(m)
+          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              (res / "mipmap-anydpi-v26" / name).write_text(adaptive)
+
+          manifest = app / "src/main/AndroidManifest.xml"
+          if not manifest.exists():
+              raise SystemExit("AndroidManifest.xml missing; refusing to build with an unverified launcher.")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Manifest has no application element.")
+          application.set("{" + android_ns + "}icon", "@mipmap/ic_launcher")
+          application.set("{" + android_ns + "}roundIcon", "@mipmap/ic_launcher_round")
+          application.set("{" + android_ns + "}label", "XO Arena")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print("Verified manifest launcher icon:", application.get("{" + android_ns + "}icon"))
+          print("Verified round launcher icon:", application.get("{" + android_ns + "}roundIcon"))
           PY
-      - name: Build debug APK
-        run: gradle --no-daemon -p XOArena testDebugUnitTest assembleDebug
+      - name: Build and verify Android package
+        run: |
+          gradle --no-daemon -p XOArena testDebugUnitTest processDebugMainManifest assembleDebug
+          APK="XOArena/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          echo "APK built: $APK"
+          unzip -l "$APK" | grep -E 'ic_launcher|AndroidManifest.xml' | head -30
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
