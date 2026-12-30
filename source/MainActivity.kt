@@ -122,7 +122,7 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("xo_arena_data", 0) }
     var board by remember { mutableStateOf(List(9) { "" }) }
-    var previous by remember { mutableStateOf<List<String>?>(null) }
+    var finishedResult by remember { mutableStateOf<String?>(null) }
     var turn by remember { mutableStateOf("X") }
     var mode by remember { mutableStateOf("AI") }
     var difficulty by remember { mutableStateOf("Medium") }
@@ -155,7 +155,7 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
     fun award(key: String) {
         if (key !in achievements) { achievements = achievements + key; prefs.edit().putStringSet("achievements",achievements).apply() }
     }
-    fun resetRound() { board=List(9){""}; previous=null; turn="X"; status="Your move"; hintIndex=-1; hintUnlocked=false }
+    fun resetRound() { board=List(9){""}; turn="X"; status="Your move"; hintIndex=-1; hintUnlocked=false; finishedResult=null }
     fun finish(result: String) {
         games++
         val label = when(result) {
@@ -192,7 +192,7 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
     }
     fun play(index:Int) {
         if(index !in 0..8 || board[index].isNotEmpty() || winner(board)!=null || board.all{it.isNotEmpty()}) return
-        previous=board; hintIndex=-1; hintUnlocked=false
+        hintIndex=-1; hintUnlocked=false
         val next=board.toMutableList(); next[index]=turn; board=next
         if(sound) onSound(ToneGenerator.TONE_PROP_BEEP)
         when {
@@ -231,7 +231,7 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
                 "Home"->HomeScreen(fg,muted,card,xWins,oWins,games,challengeDone,{page="Play"},{mode=it;resetRound();page="Play"})
                 "Play"->GameScreen(fg,muted,card,raised,board,turn,status,mode,difficulty,hintIndex,hintUnlocked,bannerId,
                     {mode=it;resetRound()},{difficulty=it},{play(it)},{resetRound()},
-                    {previous?.let{board=it;turn="X";status="Your move";previous=null;hintIndex=-1;hintUnlocked=false}},
+                    
                     {if(hintUnlocked){hintIndex=hintMove(board);status="Hint highlighted — make your move!"}else onReward{hintUnlocked=true;hintIndex=hintMove(board);status=if(hintIndex>=0)"Hint ready — play the glowing square!" else "No hint available."}})
                 "Stats"->StatsScreen(fg,muted,card,raised,xWins,oWins,draws,games,wins){confirmReset=true}
                 "Awards"->AwardsScreen(fg,muted,card,raised,challengeDone,achievements)
@@ -291,7 +291,7 @@ private fun QuickCard(title:String,subtitle:String,icon:androidx.compose.ui.grap
 
 @Composable
 private fun GameScreen(fg:Color,muted:Color,panel:Color,raised:Color,board:List<String>,turn:String,status:String,mode:String,difficulty:String,hint:Int,hintUnlocked:Boolean,bannerId:String,
-    onMode:(String)->Unit,onDifficulty:(String)->Unit,onPlay:(Int)->Unit,onNew:()->Unit,onUndo:()->Unit,onHint:()->Unit){
+    onMode:(String)->Unit,onDifficulty:(String)->Unit,onPlay:(Int)->Unit,onNew:()->Unit,onHint:()->Unit){
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=15.dp,vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)){
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
             Column{Text("MATCH ROOM",color=Neon,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp);Text("Play your best move.",color=fg,fontSize=20.sp,fontWeight=FontWeight.Black)}
@@ -326,10 +326,7 @@ private fun GameScreen(fg:Color,muted:Color,panel:Color,raised:Color,board:List<
                 }
                 if(hintUnlocked&&hint>=0){Spacer(Modifier.height(7.dp));Text("HINT READY • PLAY THE GLOWING SQUARE",color=Neon,fontSize=9.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)}
                 Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    Button(onClick=onNew,modifier=Modifier.weight(1f).height(46.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Neon,contentColor=Night),elevation=ButtonDefaults.buttonElevation(5.dp)){Icon(Icons.Default.Refresh,null);Spacer(Modifier.width(4.dp));Text("New round",fontWeight=FontWeight.Bold)}
-                    OutlinedButton(onClick=onUndo,modifier=Modifier.weight(1f).height(46.dp),shape=RoundedCornerShape(13.dp)){Icon(Icons.Default.Undo,null);Spacer(Modifier.width(4.dp));Text("Undo")}
-                }
+                Button(onClick=onNew,modifier=Modifier.fillMaxWidth().height(46.dp),shape=RoundedCornerShape(13.dp),colors=ButtonDefaults.buttonColors(containerColor=Neon,contentColor=Night),elevation=ButtonDefaults.buttonElevation(5.dp)){Icon(Icons.Default.Refresh,null);Spacer(Modifier.width(4.dp));Text("New round",fontWeight=FontWeight.Bold)}
                 OutlinedButton(onClick=onHint,modifier=Modifier.fillMaxWidth().height(44.dp),shape=RoundedCornerShape(13.dp),border=BorderStroke(1.dp,Amber.copy(alpha=.7f)),colors=ButtonDefaults.outlinedButtonColors(contentColor=Amber)){Icon(Icons.Default.Lightbulb,null);Spacer(Modifier.width(6.dp));Text(if(hintUnlocked)"Show hint" else "Watch reward ad for a hint",fontWeight=FontWeight.Bold,fontSize=12.sp)}
             }
         }
