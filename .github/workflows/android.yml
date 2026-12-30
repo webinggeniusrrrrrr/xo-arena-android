@@ -111,11 +111,17 @@ jobs:
           PY
       - name: Build and verify Android package
         run: |
-          gradle --no-daemon -p XOArena testDebugUnitTest processDebugMainManifest assembleDebug
-          APK="XOArena/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          echo "APK built: $APK"
-          unzip -l "$APK" | grep -E 'ic_launcher|AndroidManifest.xml' | head -30
+          gradle --no-daemon -p XOArena testDebugUnitTest processDebugMainManifest assembleDebug assembleRelease bundleRelease
+          DEBUG_APK="XOArena/app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="XOArena/app/build/outputs/apk/release/app-release-unsigned.apk"
+          RELEASE_AAB="XOArena/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$DEBUG_APK"
+          test -s "$RELEASE_APK"
+          test -s "$RELEASE_AAB"
+          echo "Debug APK built: $DEBUG_APK"
+          echo "Unsigned release APK built: $RELEASE_APK"
+          echo "Unsigned release App Bundle built: $RELEASE_AAB"
+          unzip -l "$RELEASE_APK" | grep -E 'ic_launcher|AndroidManifest.xml' | head -30
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
