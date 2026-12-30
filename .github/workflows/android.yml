@@ -28,6 +28,23 @@ jobs:
           gradle-version: "8.9"
       - name: Extract Android project
         run: unzip -o XO-Arena-Android-Project.zip
+      - name: Align Java and Kotlin targets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("XOArena/app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace(
+              "    buildFeatures { compose = true }",
+              """    compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+              buildFeatures { compose = true }"""
+          )
+          p.write_text(s)
+          PY
       - name: Build debug APK
         run: gradle -p XOArena assembleDebug
       - name: Upload APK
