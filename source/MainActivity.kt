@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,7 +63,16 @@ class MainActivity : ComponentActivity() {
         loadRewarded()
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Neon, secondary = Amber, background = Night, surface = Panel)) {
-                ArenaApp(bannerId, { tone(it) }, { showInterstitial() }, { earned -> showRewarded(earned) })
+                var showLaunch by remember { mutableStateOf(true) }
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(1900)
+                    showLaunch = false
+                }
+                if (showLaunch) {
+                    AnimatedLaunchScreen()
+                } else {
+                    ArenaApp(bannerId, { tone(it) }, { showInterstitial() }, { earned -> showRewarded(earned) })
+                }
             }
         }
     }
@@ -441,4 +451,71 @@ private fun MiniStat(label:String,value:String,tint:Color,panel:Color,modifier:M
 @Composable
 private fun BigStat(title:String,value:String,detail:String,panel:Color,fg:Color,muted:Color){
     Card(colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(18.dp),elevation=CardDefaults.cardElevation(5.dp)){Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(title,color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp);Text(detail,color=muted,fontSize=9.sp)};Text(value,color=fg,fontSize=29.sp,fontWeight=FontWeight.Black)}}
+}
+
+
+@Composable
+private fun AnimatedLaunchScreen() {
+    val motion = rememberInfiniteTransition(label = "xo-launch")
+    val pulse by motion.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "logo-pulse"
+    )
+    val tilt by motion.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1250, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "logo-tilt"
+    )
+    Box(
+        modifier = Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF101D31), Night, Color(0xFF080E19)))
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = pulse
+                    scaleY = pulse
+                    rotationZ = tilt
+                }
+            ) {
+                Text("X", color = Neon, fontSize = 88.sp, fontWeight = FontWeight.Black)
+                Spacer(Modifier.width(8.dp))
+                Text("O", color = Amber, fontSize = 88.sp, fontWeight = FontWeight.Black)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "XO ARENA",
+                color = Color.White,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 5.sp
+            )
+            Spacer(Modifier.height(9.dp))
+            Text(
+                "THINK FAST  •  PLAY SMART",
+                color = Muted,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 2.sp
+            )
+            Spacer(Modifier.height(34.dp))
+            LinearProgressIndicator(
+                modifier = Modifier.width(92.dp).height(3.dp),
+                color = Neon,
+                trackColor = Raised
+            )
+        }
+    }
 }
