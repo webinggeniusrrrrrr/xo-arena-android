@@ -116,6 +116,7 @@ private fun hintMove(board: List<String>): Int {
     return win("X") ?: win("O") ?: if (4 in open) 4 else open.firstOrNull() ?: -1
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: () -> Unit, onReward: (() -> Unit) -> Unit) {
     val context = LocalContext.current
@@ -284,7 +285,7 @@ private fun HomeScreen(fg:Color,muted:Color,panel:Color,x:Int,o:Int,games:Int,ch
 @Composable
 private fun QuickCard(title:String,subtitle:String,icon:androidx.compose.ui.graphics.vector.ImageVector,tint:Color,panel:Color,modifier:Modifier,onClick:()->Unit){
     Card(modifier.height(130.dp).clickable(onClick=onClick),colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(18.dp),elevation=CardDefaults.cardElevation(7.dp)){
-        Column(Modifier.fillMaxSize().padding(13.dp),verticalArrangement=Arrangement.SpaceBetween){Icon(icon,null,tint,modifier=Modifier.size(26.dp));Column{Text(title,color=Color.White,fontWeight=FontWeight.Black,fontSize=11.sp);Text(subtitle,color=Muted,fontSize=9.sp)}}
+        Column(Modifier.fillMaxSize().padding(13.dp),verticalArrangement=Arrangement.SpaceBetween){Icon(icon,null,modifier=Modifier.size(26.dp),tint=tint);Column{Text(title,color=Color.White,fontWeight=FontWeight.Black,fontSize=11.sp);Text(subtitle,color=Muted,fontSize=9.sp)}}
     }
 }
 
