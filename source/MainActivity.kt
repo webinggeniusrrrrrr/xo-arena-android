@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -140,13 +142,12 @@ private fun hintMove(board: List<String>): Int {
 private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: () -> Unit, onReward: (() -> Unit) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("xo_arena_data", 0) }
-    var board by remember { mutableStateOf(List(9) { "" }) }
-    var finishedResult by remember { mutableStateOf<String?>(null) }
-    var turn by remember { mutableStateOf("X") }
-    var finishedResult by remember { mutableStateOf<String?>(null) }
-    var mode by remember { mutableStateOf("AI") }
-    var difficulty by remember { mutableStateOf("Medium") }
-    var page by remember { mutableStateOf("Home") }
+    var board by rememberSaveable { mutableStateOf(List(9) { "" }) }
+    var finishedResult by rememberSaveable { mutableStateOf<String?>(null) }
+    var turn by rememberSaveable { mutableStateOf("X") }
+    var mode by rememberSaveable { mutableStateOf("AI") }
+    var difficulty by rememberSaveable { mutableStateOf("Medium") }
+    var page by rememberSaveable { mutableStateOf("Home") }
     var xWins by remember { mutableIntStateOf(prefs.getInt("x", 0)) }
     var oWins by remember { mutableIntStateOf(prefs.getInt("o", 0)) }
     var draws by remember { mutableIntStateOf(prefs.getInt("d", 0)) }
@@ -154,10 +155,10 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
     var games by remember { mutableIntStateOf(prefs.getInt("games", 0)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound", true)) }
     var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
-    var status by remember { mutableStateOf("Your move") }
-    var hintIndex by remember { mutableIntStateOf(-1) }
-    var hintUnlocked by remember { mutableStateOf(false) }
-    var challengeDone by remember { mutableStateOf(prefs.getBoolean("challenge_\${LocalDate.now()}", false)) }
+    var status by rememberSaveable { mutableStateOf("Your move") }
+    var hintIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var hintUnlocked by rememberSaveable { mutableStateOf(false) }
+    var challengeDone by remember { mutableStateOf(prefs.getBoolean("challenge_${LocalDate.now()}", false)) }
     var history by remember { mutableStateOf(prefs.getString("history", "")!!.split("\n").filter { it.isNotBlank() }) }
     var achievements by remember { mutableStateOf(prefs.getStringSet("achievements", emptySet())!!.toSet()) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -179,7 +180,7 @@ private fun ArenaApp(bannerId: String, onSound: (Int) -> Unit, onInterstitial: (
     fun finish(result: String) {
         games++
         val label = when(result) {
-            "X" -> { xWins++; wins++; if(mode=="AI") award("first_win"); if(wins>=5) award("five_wins"); "X won" }
+            "X" -> { xWins++; if (mode == "AI") { wins++; award("first_win"); if (wins >= 5) award("five_wins") }; "X won" }
             "O" -> { oWins++; "O won" }
             else -> { draws++; "Draw" }
         }
@@ -353,7 +354,7 @@ private fun GameScreen(fg:Color,muted:Color,panel:Color,raised:Color,board:List<
                 }
             }
         }
-        Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(24.dp),elevation=CardDefaults.cardElevation(11.dp)){
+        Card(Modifier.fillMaxWidth().animateContentSize(),colors=CardDefaults.cardColors(containerColor=panel),shape=RoundedCornerShape(24.dp),elevation=CardDefaults.cardElevation(11.dp)){
             Column(Modifier.fillMaxWidth().padding(13.dp),horizontalAlignment=Alignment.CenterHorizontally){
                 Text(status,color=fg,fontWeight=FontWeight.Black,fontSize=16.sp,textAlign=TextAlign.Center)
                 Text(if(winner(board)!=null||board.all{it.isNotEmpty()})"ROUND COMPLETE" else "CURRENT TURN • $turn",color=muted,fontSize=9.sp,letterSpacing=1.sp)
@@ -389,7 +390,7 @@ private fun StatsScreen(fg:Color,muted:Color,panel:Color,raised:Color,x:Int,o:In
         Heading("YOUR RECORD","Every match moves your record forward.",fg,muted)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MiniStat("X WINS",x.toString(),Neon,panel,Modifier.weight(1f));MiniStat("O WINS",o.toString(),Amber,panel,Modifier.weight(1f));MiniStat("DRAWS",draws.toString(),Color(0xFF91B8FF),panel,Modifier.weight(1f))}
         BigStat("TOTAL MATCHES",games.toString(),"All completed rounds",panel,fg,muted)
-        BigStat("PLAYER X VICTORIES",wins.toString(),"Your wins across all modes",panel,fg,muted)
+        BigStat("AI WINS",wins.toString(),"Your victories against the computer",panel,fg,muted)
         Card(colors=CardDefaults.cardColors(containerColor=raised),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(15.dp)){Text("KEEP IMPROVING",color=fg,fontWeight=FontWeight.Bold);Text("Try different strategies and challenge the harder AI level.",color=muted,fontSize=11.sp)}}
         OutlinedButton(onClick=onReset,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(13.dp)){Icon(Icons.Default.DeleteOutline,null);Spacer(Modifier.width(7.dp));Text("Reset all records")}
     }
