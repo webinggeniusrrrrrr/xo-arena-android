@@ -48,7 +48,7 @@ jobs:
           p.write_text(s)
           PY
       - name: Build debug APK
-        run: gradle -p XOArena assembleDebug
+        run: gradle --no-daemon -p XOArena testDebugUnitTest assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
