@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "XO-Arena-Android-Project.zip"
+      - "source/MainActivity.kt"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
@@ -26,10 +27,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Extract Android project
+      - name: Extract original Android project
         run: unzip -o XO-Arena-Android-Project.zip
-      - name: Align Java and Kotlin targets
+      - name: Apply native XO Arena redesign
         run: |
+          cp source/MainActivity.kt XOArena/app/src/main/java/com/erocore/xoarena/MainActivity.kt
           python3 - <<'PY'
           from pathlib import Path
           p = Path("XOArena/app/build.gradle.kts")
@@ -45,14 +47,11 @@ jobs:
           )
           p.write_text(s)
           PY
-      - name: Inspect remaining UI and reward logic
-        run: |
-          sed -n '300,520p' XOArena/app/src/main/java/com/erocore/xoarena/MainActivity.kt
       - name: Build debug APK
         run: gradle -p XOArena assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: XO-Arena-debug-apk
+          name: XO-Arena-redesigned-debug-apk
           path: XOArena/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
